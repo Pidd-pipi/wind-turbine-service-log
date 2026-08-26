@@ -21,6 +21,9 @@ func opsQueryDefaults(q OpsQuery) OpsQuery {
 	if q.Page < 1 {
 		q.Page = 1
 	}
+	if q.PageSize < 1 {
+		q.PageSize = 20
+	}
 	if q.PageSize > 200 {
 		q.PageSize = 200
 	}
@@ -29,6 +32,9 @@ func opsQueryDefaults(q OpsQuery) OpsQuery {
 func opsBounds(total, page, size int) (int, int) {
 	q := opsQueryDefaults(OpsQuery{Page: page, PageSize: size})
 	start := (q.Page - 1) * q.PageSize
+	if start > total {
+		start = total
+	}
 	end := start + q.PageSize
 	if end > total {
 		end = total
