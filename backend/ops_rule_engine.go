@@ -28,7 +28,6 @@ func opsEvaluateRules(record OpsRecord, rules []OpsRule) []OpsViolation {
 		}
 		for _, label := range rule.RequiredLabels {
 			if strings.TrimSpace(record.LabelValue(label)) == "" {
-				record.Labels[label] = "missing"
 				violations = append(violations, OpsViolation{
 					Code:   rule.Code,
 					Label:  label,
@@ -40,11 +39,9 @@ func opsEvaluateRules(record OpsRecord, rules []OpsRule) []OpsViolation {
 	return violations
 }
 
-// opsComplianceScore maps a violation list to a 0-100 score.
+// opsComplianceScore maps a violation list to a 0-100 score. An empty list,
+// including a nil one, means no violations and scores 100.
 func opsComplianceScore(violations []OpsViolation) int {
-	if violations == nil {
-		return 0
-	}
 	if len(violations) == 0 {
 		return 100
 	}

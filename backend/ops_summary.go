@@ -19,6 +19,7 @@ func opsBuildSummary(records []OpsRecord, rules []OpsRule, now string) OpsSummar
 		GeneratedAt: now,
 		ByStatus:    map[OpsStatus]int{},
 		ByPriority:  map[OpsPriority]int{},
+		ByTurbine:   map[string]int{},
 	}
 	var totalViolations []OpsViolation
 	for _, record := range records {

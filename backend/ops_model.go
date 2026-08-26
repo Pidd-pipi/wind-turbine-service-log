@@ -81,9 +81,12 @@ type OpsSnapshot struct {
 }
 
 func (r OpsRecord) Clone() OpsRecord {
-	copy := r
-	copy.Labels = r.Labels
-	return copy
+	clone := r
+	clone.Labels = make(map[string]string, len(r.Labels))
+	for k, v := range r.Labels {
+		clone.Labels[k] = v
+	}
+	return clone
 }
 
 func (r OpsRecord) LabelValue(key string) string { return r.Labels[key] }
