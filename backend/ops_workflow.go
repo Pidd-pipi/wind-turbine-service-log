@@ -96,7 +96,9 @@ func runBatch(ctx context.Context, items []OpsRecord, workers int, fn func(conte
 				mu.Unlock()
 				return
 			}
+			mu.Lock()
 			result.Updated++
+			mu.Unlock()
 		}
 	}
 	wg.Add(workers)

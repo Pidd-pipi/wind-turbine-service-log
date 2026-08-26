@@ -15,7 +15,7 @@ func newOpsStore(seed []OpsRecord) *OpsStore {
 	s := &OpsStore{items: map[string]OpsRecord{}}
 	for _, item := range seed {
 		item = normalizeOpsRecord(item)
-		s.items[item.ID] = item
+		s.items[item.ID] = item.Clone()
 	}
 	return s
 }
@@ -31,7 +31,7 @@ func (s *OpsStore) Get(ctx context.Context, id string) (OpsRecord, error) {
 	if !ok {
 		return OpsRecord{}, ErrOpsNotFound
 	}
-	return item, nil
+	return item.Clone(), nil
 }
 func (s *OpsStore) List(ctx context.Context) ([]OpsRecord, error) {
 	select {
@@ -43,7 +43,7 @@ func (s *OpsStore) List(ctx context.Context) ([]OpsRecord, error) {
 	defer s.mu.RUnlock()
 	out := make([]OpsRecord, 0, len(s.items))
 	for _, item := range s.items {
-		out = append(out, item)
+		out = append(out, item.Clone())
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
 	return out, nil
@@ -59,7 +59,7 @@ func (s *OpsStore) Put(ctx context.Context, item OpsRecord) error {
 	if _, ok := s.items[item.ID]; ok {
 		return ErrOpsConflict
 	}
-	s.items[item.ID] = normalizeOpsRecord(item)
+	s.items[item.ID] = normalizeOpsRecord(item).Clone()
 	return nil
 }
 func (s *OpsStore) Update(ctx context.Context, item OpsRecord, expected int) (OpsRecord, error) {
@@ -79,8 +79,11 @@ func (s *OpsStore) Update(ctx context.Context, item OpsRecord, expected int) (Op
 	}
 	item.Revision = current.Revision + 1
 	item.UpdatedAt = timeNowOps()
-	s.items[item.ID] = item
-	return item, nil
+	// Store a deep copy so the caller's record (and its Labels map) cannot be
+	// mutated into the store's internal state by a later write to item.Labels.
+	stored := normalizeOpsRecord(item).Clone()
+	s.items[item.ID] = stored
+	return stored.Clone(), nil
 }
 func (s *OpsStore) Delete(ctx context.Context, id string) error {
 	select {
@@ -97,3 +100,16 @@ func (s *OpsStore) Delete(ctx context.Context, id string) error {
 	return nil
 }
 func (s *OpsStore) Count() int { s.mu.RLock(); defer s.mu.RUnlock(); return len(s.items) }
+
+// Records returns a deep-copied snapshot of every stored record. It must be
+// used in place of reading s.items directly so that concurrent writers (Put /
+// Update / Delete) cannot race with a reader iterating the map.
+func (s *OpsStore) Records() []OpsRecord {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	out := make([]OpsRecord, 0, len(s.items))
+	for _, item := range s.items {
+		out = append(out, item.Clone())
+	}
+	return out
+}

@@ -90,10 +90,7 @@ func (s *OpsService) Transition(ctx context.Context, id string, expected int, ta
 }
 func (s *OpsService) Audit(id string) []OpsEvent { return s.audit.For(id) }
 func (s *OpsService) Snapshot() OpsSnapshot {
-	items := make([]OpsRecord, 0, len(s.store.items))
-	for _, i := range s.store.items {
-		items = append(items, i)
-	}
+	items := s.store.Records()
 	out := OpsSnapshot{Domain: opsDomainName, GeneratedAt: s.clock.Stamp(), ByStatus: map[OpsStatus]int{}, ByPriority: map[OpsPriority]int{}}
 	for _, i := range items {
 		out.Records++
