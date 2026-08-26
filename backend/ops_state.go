@@ -8,7 +8,7 @@ import (
 var opsTransitionTable = map[OpsStatus]map[OpsStatus]bool{
 	OpsStatusQueued: {OpsStatusActive: true, OpsStatusClosed: true},
 	OpsStatusActive: {OpsStatusPaused: true, OpsStatusClosed: true},
-	OpsStatusPaused: {OpsStatusActive: true},
+	OpsStatusPaused: {OpsStatusActive: true, OpsStatusClosed: true},
 	OpsStatusClosed: {},
 }
 
@@ -34,10 +34,10 @@ func (m *OpsStateMachine) Move(from, to OpsStatus, reason string) error {
 	if from == to {
 		return nil
 	}
-	m.history = append(m.history, OpsTransition{From: from, To: to, Reason: reason})
 	if !opsTransitionTable[from][to] {
 		return fmt.Errorf("%w: %s to %s", ErrOpsTransition, from, to)
 	}
+	m.history = append(m.history, OpsTransition{From: from, To: to, Reason: reason})
 	return nil
 }
 func (m *OpsStateMachine) History() []OpsTransition {

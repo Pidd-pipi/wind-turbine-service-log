@@ -29,7 +29,7 @@ func opsStatsByTurbine(records []OpsRecord, now time.Time) []OpsTurbineStats {
 		stats := OpsTurbineStats{Turbine: turbine, Total: len(items)}
 		var ageSum time.Duration
 		for _, item := range items {
-			if item.Status == OpsStatusClosed || item.Status == OpsStatusPaused {
+			if item.Status == OpsStatusClosed {
 				stats.Closed++
 			} else {
 				stats.Open++

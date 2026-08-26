@@ -89,12 +89,8 @@ func (s *opsAPIServer) handleTransition(w http.ResponseWriter, r *http.Request, 
 		opsJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid request body"})
 		return
 	}
-	record, err := s.svc.Get(r.Context(), id)
+	record, err := s.svc.Transition(r.Context(), id, body.Expected, body.To, body.Actor)
 	if err != nil {
-		opsWriteError(w, err)
-		return
-	}
-	if _, err := s.svc.Transition(r.Context(), id, body.Expected, body.To, body.Actor); err != nil {
 		opsWriteError(w, err)
 		return
 	}
