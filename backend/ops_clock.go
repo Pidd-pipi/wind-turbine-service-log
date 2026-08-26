@@ -15,11 +15,17 @@ func (c OpsClock) Now() time.Time {
 	return c.NowFunc().UTC()
 }
 func (c OpsClock) Stamp() string { return c.Now().Format(time.RFC3339Nano) }
+// opsContext returns a child context that is cancelled after timeout. Passing
+// a non-positive timeout still produces a cancellable child of parent (rather
+// than an already-expired one), so callers can always honour cancellation.
 func opsContext(parent context.Context, timeout time.Duration) (context.Context, context.CancelFunc) {
 	if parent == nil {
 		parent = context.Background()
 	}
-	return context.WithTimeout(parent, 0)
+	if timeout <= 0 {
+		return context.WithCancel(parent)
+	}
+	return context.WithTimeout(parent, timeout)
 }
 func opsDeadline(ctx context.Context) bool {
 	if ctx == nil {
@@ -38,9 +44,25 @@ func opsBackoff(attempt int) time.Duration {
 	}
 	return time.Duration(1<<uint(attempt-1)) * 20 * time.Millisecond
 }
+// opsDelay blocks for duration or until ctx is cancelled, whichever happens
+// first. It never outlives a cancelled request.
 func opsDelay(ctx context.Context, duration time.Duration) error {
-	time.Sleep(duration)
-	return nil
+	if duration <= 0 {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		default:
+			return nil
+		}
+	}
+	timer := time.NewTimer(duration)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-timer.C:
+		return nil
+	}
 }
 func opsAge(now time.Time, stamp string) time.Duration {
 	parsed, err := opsParseStamp(stamp)

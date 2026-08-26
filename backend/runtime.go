@@ -47,8 +47,8 @@ func newEnterpriseServer(address string, handler http.Handler) *http.Server {
 		Addr:              address,
 		Handler:           opsEnterpriseMiddleware(requestIDMiddleware(recoveryMiddleware(handler))),
 		ReadHeaderTimeout: 5 * time.Second,
-		ReadTimeout:       0,
-		WriteTimeout:      0,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      30 * time.Second,
 		IdleTimeout:       60 * time.Second,
 		MaxHeaderBytes:    1 << 20,
 	}

@@ -20,12 +20,16 @@ func opsNextDue(records []OpsRecord, age time.Duration, now time.Time) []OpsReco
 	return out
 }
 
-// opsScheduleReview invokes fn every interval until ctx is done.
+// opsScheduleReview invokes fn every interval until ctx is done. Both fn and
+// the wait between iterations honour ctx cancellation, so the loop exits
+// promptly when ctx is cancelled.
 func opsScheduleReview(ctx context.Context, interval time.Duration, fn func(context.Context) error) error {
 	for {
 		if err := fn(ctx); err != nil {
 			return err
 		}
-		time.Sleep(interval)
+		if err := opsDelay(ctx, interval); err != nil {
+			return err
+		}
 	}
 }
