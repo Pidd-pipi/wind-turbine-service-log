@@ -1,0 +1,6 @@
+.DS_Store
+*.log
+backend/wind-turbine-service-log
+backend/bin/
+*.test
+*.out
