@@ -2,11 +2,28 @@ package main
 
 import (
 	"context"
+	"errors"
 	"time"
 )
 
-// opsTransient reports whether an error is worth retrying.
+// opsTransient reports whether an error is worth retrying. Deterministic
+// operations errors (not found, conflict, invalid input, policy rejection,
+// illegal transition) and cancelled/deadline contexts never recover by
+// retrying, so they are treated as terminal.
 func opsTransient(err error) bool {
+	if err == nil {
+		return false
+	}
+	if errors.Is(err, ErrOpsNotFound) ||
+		errors.Is(err, ErrOpsConflict) ||
+		errors.Is(err, ErrOpsInvalid) ||
+		errors.Is(err, ErrOpsPolicy) ||
+		errors.Is(err, ErrOpsTransition) {
+		return false
+	}
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		return false
+	}
 	return true
 }
 

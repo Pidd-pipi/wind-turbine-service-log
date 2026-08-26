@@ -69,6 +69,8 @@ func opsWriteError(w http.ResponseWriter, err error) {
 		status = http.StatusConflict
 	case "invalid":
 		status = http.StatusBadRequest
+	case "policy", "transition":
+		status = http.StatusUnprocessableEntity
 	}
 	opsJSON(w, status, map[string]string{"error": err.Error()})
 }
